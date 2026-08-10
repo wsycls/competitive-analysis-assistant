@@ -1,0 +1,202 @@
+{# 竞品分析报告模板 — 4大部分结构 #}
+# {{ report.title }}
+
+> **生成时间**：{{ report.generated_at.isoformat() }}
+> **竞品总数**：{{ report.all_competitors|length }}
+> **核心竞品**：{{ report.core_competitors|length }}
+> **数据完整度**：{{ report.completeness_summary() }}
+
+---
+
+## ① 市场竞争环境
+
+### 1.1 PEST 分析
+
+#### 政治环境 (Political)
+{{ report.market_analysis.pest.political.value or '暂无数据' }}
+> 来源：{{ report.market_analysis.pest.political.source }}
+> 可信度：{{ report.market_analysis.pest.political.confidence.value }}
+
+#### 经济环境 (Economic)
+{{ report.market_analysis.pest.economic.value or '暂无数据' }}
+> 来源：{{ report.market_analysis.pest.economic.source }}
+
+#### 社会环境 (Social)
+{{ report.market_analysis.pest.social.value or '暂无数据' }}
+> 来源：{{ report.market_analysis.pest.social.source }}
+
+#### 科技环境 (Technological)
+{{ report.market_analysis.pest.technological.value or '暂无数据' }}
+> 来源：{{ report.market_analysis.pest.technological.source }}
+
+### 1.2 市场概况
+
+| 指标 | 数据 | 来源 |
+|------|------|------|
+| 市场现状 | {{ report.market_analysis.market_status.value or '暂无数据' }} | {{ report.market_analysis.market_status.source }} |
+| 市场规模 | {{ report.market_analysis.market_size.value or '暂无数据' }} | {{ report.market_analysis.market_size.source }} |
+| 用户规模 | {{ report.market_analysis.user_scale.value or '暂无数据' }} | {{ report.market_analysis.user_scale.source }} |
+| 年增长率 | {{ report.market_analysis.growth_rate.value or '暂无数据' }} | {{ report.market_analysis.growth_rate.source }} |
+
+### 1.3 发展趋势
+
+{% if report.market_analysis.trends.value %}
+{% for trend in report.market_analysis.trends.value %}
+- {{ trend }}
+{% endfor %}
+{% else %}
+暂无数据
+{% endif %}
+> 来源：{{ report.market_analysis.trends.source }}
+
+### 1.4 行业报告引用
+
+{% if report.market_analysis.industry_reports %}
+{% for report_ref in report.market_analysis.industry_reports %}
+- {{ report_ref.value or '未命名报告' }} — {{ report_ref.source }}
+{% endfor %}
+{% else %}
+暂无行业报告引用
+{% endif %}
+
+---
+
+## ② 基础数据分析
+
+### 2.1 竞品汇总表
+
+| # | 竞品名称 | 版本 | 最后更新 | 下载量 | DAU | MAU | 评分 | 融资 | 产品定位 | 盈利模式 |
+|---|---------|------|---------|--------|-----|-----|------|------|---------|---------|
+{% for c in report.all_competitors %}
+| {{ loop.index }} | {{ c.app_name.value or '未知' }} | {{ c.version.value or '-' }} | {{ c.last_updated.value or '-' }} | {{ c.downloads.value or '-' }} | {{ c.daily_active_users.value or '-' }} | {{ c.monthly_active_users.value or '-' }} | {{ c.app_store_rating.value or '-' }} | {{ c.funding.value or '-' }} | {{ c.product_positioning.value or '-' }} | {{ c.revenue_model.value or '-' }} |
+{% endfor %}
+
+### 2.2 排名情况
+
+**按下载量排名 Top 5：**
+{% set sorted_by_dl = report.all_competitors|selectattr('downloads.value')|list %}
+*（数据采集中）*
+
+**按评分排名 Top 5：**
+*（数据采集中）*
+
+### 2.3 共性与规律
+
+*（待从汇总大表中分析）*
+
+---
+
+## ③ 分类分析 + 核心竞品重点分析
+
+### 3.1 竞品分类
+
+{% for cat in report.categories %}
+#### {{ cat.dimension }}：{{ cat.name }}
+- 竞品数量：{{ cat.competitors|length }}
+- 特征概述：{{ cat.summary or '待分析' }}
+- 竞品列表：{% for c in cat.competitors %}{{ c.app_name.value or '未知' }}{% if not loop.last %}、{% endif %}{% endfor %}
+
+{% endfor %}
+
+### 3.2 核心竞品选择
+
+| # | 竞品 | 所属分类 | 选择原因 | 下载量 | DAU | 数据完整度 |
+|---|------|---------|---------|--------|-----|-----------|
+{% for cc in report.core_competitors %}
+| {{ cc.rank }} | {{ cc.enriched.app_name.value or '未知' }} | {{ cc.category_name }} | {{ cc.selection_reason }} | {{ cc.enriched.downloads.value or '-' }} | {{ cc.enriched.daily_active_users.value or '-' }} | {{ '%.0f%%'|format(cc.data_completeness * 100) }} |
+{% endfor %}
+
+### 3.3 核心竞品深度分析
+
+{% for da in report.deep_analyses %}
+#### {{ loop.index }}. {{ da.core_competitor.enriched.app_name.value or '未知' }}
+
+**产品定位**：{{ da.product_positioning.value or '暂无数据' }}
+> 来源：{{ da.product_positioning.source }}
+
+**目标人群**：{{ da.target_audience.value|join('、') if da.target_audience.value else '暂无数据' }}
+
+**解决的需求**：{{ da.user_needs.value|join('、') if da.user_needs.value else '暂无数据' }}
+
+**Slogan**：{{ da.slogan.value or '暂无数据' }}
+
+**发展历程**：
+{% if da.development_history.value %}
+{% for event in da.development_history.value %}
+- {{ event }}
+{% endfor %}
+{% else %}
+暂无数据
+{% endif %}
+
+**用户画像**：
+
+| 维度 | 数据 | 来源 |
+|------|------|------|
+| 性别分布 | {{ da.user_profile.gender_distribution.value or '暂无数据' }} | {{ da.user_profile.gender_distribution.source }} |
+| 年龄分布 | {{ da.user_profile.age_distribution.value or '暂无数据' }} | {{ da.user_profile.age_distribution.source }} |
+| 地域分布 | {{ da.user_profile.region_distribution.value or '暂无数据' }} | {{ da.user_profile.region_distribution.source }} |
+| 兴趣标签 | {{ da.user_profile.interest_tags.value|join('、') if da.user_profile.interest_tags.value else '暂无数据' }} | {{ da.user_profile.interest_tags.source }} |
+
+**盈利模式**：{{ da.revenue_model.value or '暂无数据' }}
+
+**产品模式**：{{ da.product_model.value or '暂无数据' }}
+
+**核心功能**：
+{% if da.core_features_detail.value %}
+{% for feat in da.core_features_detail.value %}
+- {{ feat }}
+{% endfor %}
+{% else %}
+暂无数据
+{% endif %}
+
+**竞争壁垒**：{{ da.competitive_advantage.value or '暂无数据' }}
+
+{% endfor %}
+
+---
+
+## ④ 总结与思考
+
+{{ report.summary or '*（待分析）*' }}
+
+---
+
+## 附录A：数据来源清单
+
+{% set sources_seen = [] %}
+| # | 平台 | 来源 | 可信度 |
+|---|------|------|--------|
+{% for cc in report.core_competitors %}
+{% for field_name in ['app_name', 'version', 'downloads', 'daily_active_users', 'monthly_active_users', 'app_store_rating', 'funding', 'product_positioning', 'revenue_model'] %}
+{% set field = cc.enriched|attr(field_name) if cc.enriched else None %}
+{% if field and field.source not in sources_seen %}
+{% set _ = sources_seen.append(field.source) %}
+| {{ sources_seen|length }} | {{ field.source }} | {{ field.confidence.value }} |
+{% endif %}
+{% endfor %}
+{% endfor %}
+
+## 附录B：数据缺口说明
+
+{% if report.unknown_fields %}
+以下 {{ report.unknown_fields|length }} 个数据点在采集过程中未能获取：
+
+{% for field in report.unknown_fields %}
+- {{ field }}
+{% endfor %}
+{% else %}
+无数据缺口记录。
+{% endif %}
+
+### 各竞品数据完整度
+
+{% for c in report.all_competitors %}
+- **{{ c.app_name.value or '未知竞品' }}**：{{ '%.0f%%'|format(c.completeness_score() * 100) }}
+  - 缺失：{{ c.list_unknown_fields()|join('、') or '无' }}
+{% endfor %}
+
+---
+
+> ⚠️ **本报告由自动化竞品分析系统生成。所有标注"暂无数据"的字段均因在对应来源中未找到该信息。本报告不包含任何编造或推测数据。**

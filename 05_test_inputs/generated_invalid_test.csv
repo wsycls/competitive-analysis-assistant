@@ -1,0 +1,4 @@
+﻿competitor_id,app_name,app_id,platform,developer,metric_name,value_raw,value_numeric,value_text,unit,currency,period_start,period_end,as_of_date,geography,source_url,data_type,data_definition,methodology,confidence,note
+comp-440948110,快手,440948110,qimai,"Beijing Kwai Technology Co., Ltd.",rating,4.0,4.0,,stars,,,,,CN,,observed,,,0.8,"INVALID: platform=qimai is a source, not a platform"
+comp-1477031443,抖音极速版,1477031443,ios,"Beijing Douyin Technology Co., Ltd.",rating,3.0,3.0,,stars,,,,,CN,,guessed,,,0.5,INVALID: data_type=guessed is not valid
+comp-1142110895,抖音,1142110895,ios,"Beijing Douyin Technology Co., Ltd.",rating,5.0,5.0,,stars,,,,,CN,,reported,,,1.5,INVALID: confidence=1.5 exceeds 0-1 range

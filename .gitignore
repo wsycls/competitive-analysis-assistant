@@ -1,0 +1,69 @@
+# -----------------------------------------------------------------------------
+# Secrets and local configuration
+# -----------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# -----------------------------------------------------------------------------
+# Python environments, caches and build artifacts
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# -----------------------------------------------------------------------------
+# Tests, linters and coverage
+# -----------------------------------------------------------------------------
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.cache/
+
+# -----------------------------------------------------------------------------
+# Runtime state and generated artifacts
+# -----------------------------------------------------------------------------
+runs/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+
+# -----------------------------------------------------------------------------
+# Local/private source material
+# Real reports may be copyrighted or contain user-provided data. Public examples
+# should be small, synthetic and placed under tests/fixtures or examples/.
+# -----------------------------------------------------------------------------
+real_inputs/
+
+# -----------------------------------------------------------------------------
+# Local editor/assistant state and internal acceptance artifacts
+# -----------------------------------------------------------------------------
+.claude/
+.history/
+.vscode/
+.idea/
+/CLAUDE.md
+/acceptance_prompt3.py
+/acceptance_stage67.py
+/COMPLETION_REPORT.md
+/COST_CONTROL_COMPLETION_REPORT.md
+/dict
+
+# -----------------------------------------------------------------------------
+# Operating-system files
+# -----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini

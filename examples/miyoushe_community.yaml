@@ -1,0 +1,96 @@
+# 示例输入：类似米游社的游戏社区
+#
+# 演示系统的典型输入和预期输出概览。
+
+user_input: "我想做一个类似米游社的游戏社区"
+
+# 参照产品信息（帮助系统理解需求）
+reference_products:
+  - name: "米游社"
+    url: "https://www.miyoushe.com/"
+    platform: "iOS, Android, Web"
+    category: "游戏社区"
+    notes: |
+      米哈游官方游戏社区。集成攻略浏览、战绩查询、
+      同人创作、官方资讯、道具兑换等功能。
+
+  - name: "TapTap"
+    url: "https://www.taptap.cn/"
+    platform: "iOS, Android"
+    category: "游戏发现社区"
+    notes: "手游发现与下载平台，含社区、评分、攻略。"
+
+# ── 预期阶段输出概览 ──
+
+# 阶段1预期：产品概念解析
+expected_concept:
+  product_name: ""
+  one_liner: "类似米游社的游戏社区"
+  category: "游戏社区"
+  sub_category: null
+  target_users: ["游戏玩家", "二次元爱好者"]
+  core_features: []
+  platform: ["iOS", "Android"]
+  monetization: null
+  reference_products: ["米游社"]
+
+# 阶段2预期：分类关键词（部分示例）
+expected_keywords:
+  - { keyword: "游戏社区", category_path: ["游戏"], platform: "app_store" }
+  - { keyword: "社交", category_path: ["社交"], platform: "app_store" }
+  - { keyword: "聊天", category_path: ["社交", "聊天"], platform: "app_store" }
+  - { keyword: "社区", category_path: ["社交", "社区"], platform: "app_store" }
+  - { keyword: "game community", category_path: ["game"], platform: "google_play" }
+
+# 阶段5预期：核心采集字段（仅示例）
+expected_fields:
+  - app_name           # 竞品名称
+  - version            # 版本号
+  - last_updated       # 最后更新时间
+  - downloads          # 下载量
+  - funding            # 融资情况
+  - published_at       # 发布时间
+  - product_positioning  # 产品定位
+  - core_features      # 核心功能
+  - daily_active_users # 日活
+  - monthly_active_users # 月活
+  - strengths          # 优势
+  - weaknesses         # 劣势
+
+# 阶段6预期：分类维度
+expected_classification_dimensions:
+  - product_model    # 工具型 / 内容社区型 / 平台型 / 社交型
+  - revenue_model    # 广告 / 内购 / 订阅 / 电商 / 免费增值
+  - target_audience  # Z世代 / 二次元 / 游戏玩家 / 泛用户
+
+# 阶段7预期：核心竞品（每类1个）
+expected_core_competitors:
+  - "米游社 (miyoushe.com) — 官方游戏社区型代表"
+  - "TapTap (taptap.cn) — 游戏发现平台型代表"
+  - "NGA (bbs.nga.cn) — 硬核玩家社区型代表"
+  - "好游快爆 — 手游推荐工具型代表"
+  - "小黑盒 (xiaoheihe.cn) — 游戏社交工具型代表"
+
+# 阶段8-9预期：PEST + 深度分析维度
+expected_deep_analysis_dimensions:
+  - product_positioning   # 产品定位
+  - target_audience       # 目标人群
+  - user_needs            # 解决什么需求
+  - slogan                # 产品slogan
+  - development_history   # 发展历程
+  - user_profile:         # 用户画像
+      gender_distribution   # 性别分布
+      age_distribution      # 年龄分布
+      region_distribution   # 地域分布
+      interest_tags         # 兴趣标签
+  - revenue_model         # 盈利模式
+  - product_model         # 产品模式
+  - core_features_detail  # 核心功能详述
+  - competitive_advantage # 竞争壁垒
+
+# 阶段10预期：报告4大部分
+expected_report_parts:
+  - "① 市场竞争环境（PEST + 市场规模 + 用户规模 + 趋势）"
+  - "② 基础数据分析（汇总大表 + 排名 + 共性规律）"
+  - "③ 分类分析 + 核心竞品重点分析（分类→选择原因→深度分析）"
+  - "④ 总结与思考"

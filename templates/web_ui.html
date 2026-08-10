@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>竞品发现与分析助手 — 7步流程</title>
+<style>
+:root {
+  --bg: #f0f2f5; --surface: #fff; --surface2: #f8f9fa;
+  --text: #1a1a2e; --text2: #555; --muted: #888;
+  --border: #e2e5ea; --shadow: 0 1px 3px rgba(0,0,0,.06);
+  --primary: #4f46e5; --primary-light: #eef2ff;
+  --success: #059669; --success-bg: #ecfdf5;
+  --warning: #d97706; --warning-bg: #fffbeb;
+  --danger: #dc2626; --danger-bg: #fef2f2;
+  --info: #0891b2; --info-bg: #ecfeff;
+  --radius: 10px; --radius-sm: 6px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #22253a;
+    --text: #e2e4e9; --text2: #a0a4b0; --muted: #6b7080;
+    --border: #2a2d3a; --shadow: 0 1px 3px rgba(0,0,0,.3);
+    --primary-light: #1e1b4b;
+    --success-bg: #022c22; --warning-bg: #451a03; --danger-bg: #450a0a; --info-bg: #042f2e;
+  }
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); line-height:1.5; min-height:100vh; }
+a { color: var(--primary); text-decoration:none; }
+a:hover { text-decoration:underline; }
+.app { display:flex; min-height:100vh; }
+.sidebar { width: 220px; background: var(--surface); border-right:1px solid var(--border); padding: 20px 0; display:flex; flex-direction:column; flex-shrink:0; }
+.main { flex:1; padding: 24px; overflow-y:auto; max-height:100vh; }
+.logo { padding:0 20px 20px; font-size:1.05rem; font-weight:800; color:var(--primary); border-bottom:1px solid var(--border); margin-bottom:12px; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:10px 20px; font-size:.85rem; color:var(--text2); cursor:pointer; transition:all .15s; border-left:3px solid transparent; font-weight:500; }
+.nav-item:hover { background:var(--surface2); color:var(--text); }
+.nav-item.active { background:var(--primary-light); color:var(--primary); border-left-color:var(--primary); font-weight:700; }
+.nav-icon { font-size:1.1rem; width:22px; text-align:center; }
+.nav-badge { margin-left:auto; background:var(--danger); color:#fff; font-size:.7rem; padding:1px 7px; border-radius:10px; font-weight:700; }
+.nav-badge.waiting { background:var(--warning); }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+.topbar h1 { font-size:1.3rem; font-weight:700; }
+.badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:.75rem; font-weight:700; white-space:nowrap; }
+.badge-running { background:#dbeafe; color:#1d4ed8; }
+.badge-completed { background:#dcfce7; color:#16a34a; }
+.badge-failed { background:#fee2e2; color:#dc2626; }
+.badge-waiting { background:#fef3c7; color:#d97706; }
+.badge-idle { background:var(--surface2); color:var(--muted); }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:var(--shadow); }
+.card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.card-header h2 { font-size:1rem; font-weight:700; }
+.empty-state { text-align:center; padding:32px 16px; color:var(--muted); font-size:.9rem; }
+label { display:block; font-weight:600; margin:8px 0 4px; font-size:.82rem; color:var(--text2); }
+input, textarea, select { width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:.85rem; font-family:inherit; background:var(--surface); color:var(--text); transition:border-color .15s; }
+input:focus, textarea:focus, select:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,70,229,.1); }
+textarea { resize:vertical; min-height:80px; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:9px 18px; border:none; border-radius:var(--radius-sm); font-size:.82rem; font-weight:600; cursor:pointer; transition:all .15s; font-family:inherit; white-space:nowrap; }
+.btn:disabled { opacity:.45; cursor:not-allowed; pointer-events:none; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover:not(:disabled) { background:#4338ca; }
+.btn-success { background:var(--success); color:#fff; }
+.btn-warning { background:var(--warning); color:#fff; }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-outline { background:transparent; color:var(--text2); border:1px solid var(--border); }
+.btn-outline:hover:not(:disabled) { background:var(--surface2); }
+.btn-sm { padding:4px 10px; font-size:.75rem; }
+.btn-xs { padding:2px 8px; font-size:.7rem; border-radius:3px; }
+.btn-group { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.core-checkbox { width:18px; height:18px; padding:0; cursor:pointer; accent-color:var(--primary); }
+/* Keyword tags */
+.kw-tags { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 0; }
+.kw-tag { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; background:var(--primary-light); color:var(--primary); border:1px solid var(--primary); border-radius:20px; font-size:.8rem; font-weight:500; cursor:pointer; transition:all .15s; user-select:none; }
+.kw-tag:hover { background:var(--primary); color:#fff; }
+.kw-tag .kw-del { cursor:pointer; font-weight:700; margin-left:2px; opacity:.6; }
+.kw-tag:hover .kw-del { opacity:1; }
+.kw-tag-input { flex:1; min-width:120px; border:none; background:transparent; padding:6px 8px; font-size:.8rem; outline:none; color:var(--text); font-family:inherit; }
+.kw-tag-exclude { background:var(--danger-bg); color:var(--danger); border-color:var(--danger); }
+.kw-tag-exclude:hover { background:var(--danger); color:#fff; }
+.suggestion-info { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.suggestion-info .si-chip { display:inline-flex; align-items:center; gap:4px; padding:2px 10px; border-radius:20px; font-size:.75rem; background:var(--info-bg); color:var(--info); }
+.suggestion-info .si-chip.warn { background:var(--warning-bg); color:var(--warning); }
+.stale-notice { background:var(--warning-bg); color:var(--warning); padding:8px 12px; border-radius:var(--radius-sm); font-size:.78rem; font-weight:600; margin:8px 0; display:flex; align-items:center; gap:8px; }
+.kw-section-label { font-size:.75rem; font-weight:700; color:var(--text2); margin:8px 0 4px; text-transform:uppercase; letter-spacing:.5px; }
+.kw-error { color:var(--danger); font-size:.78rem; margin:4px 0; }
+.progress-bar { height:8px; background:var(--border); border-radius:4px; overflow:hidden; }
+.progress-fill { height:100%; background:var(--primary); border-radius:4px; transition:width .4s; }
+.progress-text { font-size:.75rem; color:var(--muted); margin-top:4px; }
+.stage-timeline { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0; }
+.stage-dot { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.7rem; font-weight:700; cursor:default; border:2px solid var(--border); background:var(--surface); color:var(--muted); transition:all .2s; }
+.stage-dot.done { background:var(--success); border-color:var(--success); color:#fff; }
+.stage-dot.running { background:var(--primary); border-color:var(--primary); color:#fff; animation: pulse 1.5s ease-in-out infinite; }
+.stage-dot.failed { background:var(--danger); border-color:var(--danger); color:#fff; }
+.stage-dot.waiting { border-color:var(--warning); border-style:dashed; }
+.stage-dot.pending { border-color:var(--border); background:var(--surface2); color:var(--muted); opacity:0.6; }
+@keyframes pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.15); } }
+.event-log { max-height:300px; overflow-y:auto; font-size:.8rem; font-family:'SF Mono','Cascadia Code',Consolas,monospace; }
+.event-row { padding:4px 0; border-bottom:1px solid var(--border); display:flex; gap:8px; }
+.event-time { color:var(--muted); white-space:nowrap; min-width:75px; }
+.event-type { color:var(--primary); font-weight:600; min-width:80px; }
+.event-msg { color:var(--text); word-break:break-all; }
+.exc-card { border-left:4px solid var(--warning); padding:12px; background:var(--warning-bg); margin:8px 0; border-radius:4px; font-size:.85rem; }
+.exc-card.critical { border-left-color:var(--danger); background:var(--danger-bg); }
+.hidden { display:none !important; }
+.spinner { display:inline-block; width:14px; height:14px; border:2px solid var(--border); border-top-color:var(--primary); border-radius:50%; animation:spin .6s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.stale-warn { background:var(--warning-bg); color:var(--warning); padding:8px 12px; border-radius:var(--radius-sm); font-size:.8rem; font-weight:600; margin-bottom:12px; }
+.fade-in { animation:fadeIn .3s ease-in; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+table { border-collapse:collapse; }
+th, td { padding:6px 10px; border:1px solid var(--border); text-align:left; font-size:.8rem; }
+th { background:var(--surface2); font-weight:700; position:sticky; top:0; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
+.stat { text-align:center; padding:14px 8px; background:var(--surface2); border-radius:var(--radius-sm); border:1px solid var(--border); }
+.stat .v { font-size:1.4rem; font-weight:700; }
+.stat .l { font-size:.72rem; color:var(--muted); margin-top:2px; }
+@media(max-width:768px) { .app { flex-direction:column; } .sidebar { width:100%; flex-direction:row; overflow-x:auto; padding:10px; gap:4px; } .sidebar .logo { display:none; } .nav-item { border-left:none; border-bottom:3px solid transparent; padding:8px 12px; font-size:.75rem; } .nav-item.active { border-left:none; border-bottom-color:var(--primary); } .main { padding:12px; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<nav class="sidebar">
+  <div class="logo">竞品分析助手</div>
+  <div class="nav-item active" data-step="create" onclick="navTo('create')"><span class="nav-icon">＋</span>新建任务</div>
+  <div class="nav-item" data-step="discovery" onclick="navTo('discovery')"><span class="nav-icon">🔍</span>竞品发现</div>
+  <div class="nav-item" data-step="basedata" onclick="navTo('basedata')"><span class="nav-icon">📋</span>基础数据</div>
+  <div class="nav-item" data-step="classify" onclick="navTo('classify')"><span class="nav-icon">🏷</span>分类分析</div>
+  <div class="nav-item" data-step="coresel" onclick="navTo('coresel')"><span class="nav-icon">☑</span>核心竞品选择<span class="nav-badge waiting hidden" id="nav-coresel-ready">待选择</span></div>
+  <div class="nav-item" data-step="deep" onclick="navTo('deep')"><span class="nav-icon">🔬</span>深度分析</div>
+  <div class="nav-item" data-step="results" onclick="navTo('results')"><span class="nav-icon">📥</span>结果下载</div>
+  <div class="nav-item" data-step="exceptions" onclick="navTo('exceptions')" style="margin-top:auto"><span class="nav-icon">⚠</span>异常处理<span class="nav-badge hidden" id="nav-exc">0</span></div>
+</nav>
+
+<main class="main" id="main-content">
+
+<!-- ── Create ── -->
+<div id="section-create" class="fade-in">
+<div class="topbar"><h1>新建竞品分析任务（7步流程）</h1></div>
+
+<!-- Block 1: Describe your product needs -->
+<div class="card" id="card-describe">
+  <div class="card-header"><h2>📝 描述你的产品需求</h2></div>
+  <label for="desc">产品/竞品需求描述 *</label>
+  <textarea id="desc" placeholder="例如：我想做一个大世界游戏，有比较高的自由度，类似原神、崩坏系列、绝区零和鸣潮。"></textarea>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+    <div style="flex:1;min-width:140px"><label for="country">App Store地区</label><select id="country"><option value="cn" selected>中国区</option><option value="us">美国区</option><option value="jp">日本区</option></select></div>
+    <div><button class="btn btn-primary" id="btn-generate-kw" onclick="generateKeywords()">🤖 AI分析并生成搜索关键词</button></div>
+  </div>
+  <div id="generate-msg" style="margin-top:8px;font-size:.82rem;color:var(--muted)"></div>
+  <div id="generate-error" class="hidden" style="margin-top:8px"></div>
+</div>
+
+<!-- Block 2: Confirm search strategy (shown after keyword generation) -->
+<div class="card hidden" id="card-strategy">
+  <div class="card-header"><h2>🎯 确认搜索策略</h2></div>
+
+  <!-- Stale notice -->
+  <div class="stale-notice hidden" id="stale-notice">
+    ⚠ 需求描述已变化，建议
+    <button class="btn btn-warning btn-xs" onclick="generateKeywords(true)">重新生成关键词</button>
+  </div>
+
+  <!-- System understanding -->
+  <div class="suggestion-info" id="suggestion-info"></div>
+
+  <!-- Search keywords -->
+  <div class="kw-section-label">🔍 搜索关键词 <span style="font-weight:400;color:var(--muted)" id="kw-count-label">0个</span></div>
+  <div class="kw-tags" id="kw-tags-container"></div>
+  <div class="kw-error hidden" id="kw-error"></div>
+
+  <!-- Exclude keywords -->
+  <div class="kw-section-label">🚫 排除关键词 <span style="font-weight:400;color:var(--muted)" id="ex-kw-count-label">0个</span></div>
+  <div class="kw-tags" id="ex-kw-tags-container"></div>
+
+  <!-- Settings row -->
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+    <div style="flex:1;min-width:140px"><label for="limit-per-kw">每关键词返回数</label><input type="number" id="limit-per-kw" value="10" min="3" max="50"></div>
+    <div style="flex:1;min-width:140px"><label for="max-candidates">候选池上限</label><input type="number" id="max-candidates" value="100" min="10" max="500"></div>
+    <div style="flex:1;min-width:180px"><label for="review-mode">运行模式</label><select id="review-mode"><option value="exception_only" selected>exception_only — 仅异常时暂停</option><option value="human">human — 每个门禁暂停</option><option value="autonomous">autonomous — 全自动</option></select></div>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="btn-group">
+    <button class="btn btn-outline" id="btn-regenerate" onclick="generateKeywords(true)">🔄 重新分析关键词</button>
+    <button class="btn btn-success" id="btn-confirm-create" disabled onclick="confirmAndCreateRun()">✅ 确认关键词并创建任务</button>
+  </div>
+  <div id="confirm-msg" style="margin-top:8px;font-size:.82rem;color:var(--muted)"></div>
+</div>
+</div>
+
+<!-- ── Discovery ── -->
+<div id="section-discovery" class="hidden fade-in">
+<div class="topbar"><h1>🔍 竞品发现（第1步）</h1><div class="meta"><span class="badge badge-idle" id="run-badge">未创建</span><span id="elapsed">—</span></div></div>
+<div class="card"><div class="card-header"><h2>搜索进度</h2></div><div id="disc-progress"><div class="empty-state">任务未启动</div></div></div>
+<div class="card"><div class="card-header"><h2>候选竞品</h2><span class="count" id="disc-count">0</span></div>
+  <div style="overflow-x:auto"><table id="disc-table"><thead><tr><th>名称</th><th>开发商</th><th>分类</th><th>匹配关键词</th><th>相关度</th><th>URL</th></tr></thead><tbody><tr><td colspan="6" class="empty-state">等待搜索完成...</td></tr></tbody></table></div>
+</div>
+</div>
+
+<!-- ── Base Data ── -->
+<div id="section-basedata" class="hidden fade-in">
+<div class="topbar"><h1>📋 基础数据（第2步）</h1></div>
+<div class="card"><div class="card-header"><h2>基础数据表</h2><span class="count" id="bd-count">0</span></div>
+  <div style="overflow-x:auto"><table id="bd-table"><thead><tr><th>名称</th><th>开发商</th><th>版本</th><th>评分</th><th>评论数</th><th>分类</th><th>最近更新</th></tr></thead><tbody><tr><td colspan="7" class="empty-state">等待数据采集...</td></tr></tbody></table></div>
+</div>
+</div>
+
+<!-- ── Classification ── -->
+<div id="section-classify" class="hidden fade-in">
+<div class="topbar"><h1>🏷 分类分析（第3-4步）</h1><div class="meta">
+  <button class="btn btn-primary" id="btn-enter-core-selection" disabled onclick="enterCoreSelection()">下一步：进入核心竞品选择（可多选） →</button>
+</div></div>
+<div class="card"><div class="card-header"><h2>~9个产品多标签分类</h2><span class="count" id="cls-count">0</span></div>
+  <div style="overflow-x:auto"><table id="cls-table"><thead><tr><th>产品名称</th><th>产品模式（4P）</th><th>盈利方式</th><th>目标人群</th><th>置信度</th></tr></thead><tbody><tr><td colspan="5" class="empty-state">等待分类完成...</td></tr></tbody></table></div>
+</div>
+<div class="card" id="classification-next-card" style="padding:14px 20px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div><strong>分类已完成后，请进入第5步勾选核心竞品</strong><div style="font-size:.78rem;color:var(--muted);margin-top:3px">第5步支持勾选3个或更多产品，并填写七麦下载量。</div></div>
+    <button class="btn btn-primary" id="btn-enter-core-selection-bottom" disabled onclick="enterCoreSelection()">进入核心竞品选择（可多选） →</button>
+  </div>
+</div>
+</div>
+
+<!-- ── Core Selection ── -->
+<div id="section-coresel" class="hidden fade-in">
+<div class="topbar"><h1>☑ 核心竞品选择（第5步）</h1><div class="meta"><span class="badge badge-waiting" id="coresel-status">等待选择</span></div></div>
+<div class="stale-warn">⚠ 请填写七麦近一周下载量估算，然后选择<strong>至少3个</strong>核心竞品进行分析（选择越多，LLM分析成本越高）。这不是异常状态。</div>
+<div class="card">
+  <div class="card-header"><h2>七麦数据批量导入</h2></div>
+  <input type="file" id="qimai-upload-input" accept=".csv,.xlsx" style="display:none" onchange="uploadQimaiFileV2(this)">
+  <button class="btn btn-outline btn-sm" onclick="document.getElementById('qimai-upload-input').click()">📁 上传CSV/XLSX批量匹配</button>
+  <span id="qimai-upload-msg" style="font-size:.78rem;color:var(--muted);margin-left:8px"></span>
+</div>
+<div class="card">
+  <div class="card-header"><h2>产品列表 — 填写数据并勾选至少3个核心竞品</h2></div>
+  <div style="display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border)">
+    <label style="font-weight:600;white-space:nowrap">📅 七麦观察日期（所有产品同一天）：</label>
+    <input type="date" id="global-observed-at" style="width:160px;font-size:.82rem" onchange="onGlobalObservedAtChange()">
+    <span style="font-size:.75rem;color:var(--muted)">所有产品均使用此日期作为观察日期</span>
+  </div>
+  <div style="overflow-x:auto"><table id="coresel-table"><thead><tr>
+    <th>选择</th><th>产品名称</th><th>评分</th><th>产品模式（4P）</th><th>盈利方式</th><th>目标人群</th>
+    <th>近一周下载量估算</th><th>备注</th>
+  </tr></thead><tbody id="coresel-tbody"><tr><td colspan="8" class="empty-state">等待前序步骤完成...</td></tr></tbody></table></div>
+  <div style="margin-top:8px;font-size:.78rem">已选择: <strong id="coresel-count" style="color:var(--primary)">0</strong> / 至少3个</div>
+</div>
+<div class="btn-group">
+  <button class="btn btn-success" id="btn-save-qimai" onclick="saveQimaiData()">💾 保存七麦数据</button>
+  <button class="btn btn-primary" id="btn-confirm-core" disabled onclick="confirmCoreSelection()">✅ 确认核心竞品并开始深度分析</button>
+</div>
+<div id="coresel-msg" style="margin-top:8px;font-size:.82rem;color:var(--muted)"></div>
+</div>
+
+<!-- ── Deep Analysis ── -->
+<div id="section-deep" class="hidden fade-in">
+<div class="topbar"><h1>🔬 深度分析（第6-7步）</h1></div>
+<div class="card"><div class="card-header"><h2>7步执行进度</h2><span class="count" id="exec-stage-label">0/7</span></div>
+  <div class="stage-timeline" id="stage-dots"></div>
+  <div class="progress-bar" style="margin-top:12px"><div class="progress-fill" id="exec-progress-bar" style="width:0%"></div></div>
+  <div class="progress-text" id="exec-progress-text">—</div>
+</div>
+<div id="stale-warning" class="stale-warn hidden">⚠ 任务可能卡住（超过30秒无心跳响应）</div>
+<div id="failed-retry-banner" class="card hidden" style="border-color:var(--danger);background:var(--danger-bg)"></div>
+<div class="card"><div class="card-header"><h2>LLM调用状态</h2></div><div class="stats" id="deep-stats"></div></div>
+<div class="card"><div class="card-header"><h2>实时事件日志</h2><span class="count" id="event-count">0 条</span></div><div class="event-log" id="event-log"><div class="empty-state">等待任务启动...</div></div></div>
+</div>
+
+<!-- ── Results ── -->
+<div id="section-results" class="hidden fade-in">
+<div class="topbar"><h1>📥 结果下载</h1></div>
+<div class="card"><div class="card-header"><h2>产物文件</h2></div><div id="result-artifacts"><div class="empty-state">分析完成后此处显示报告文件</div></div></div>
+</div>
+
+<!-- ── Exceptions ── -->
+<div id="section-exceptions" class="hidden fade-in">
+<div class="topbar"><h1>⚠ 异常处理</h1></div>
+<div class="card"><div class="card-header"><h2>待处理异常</h2><span class="count" id="exc-count-label">0</span></div><div id="exc-list"><div class="empty-state">✅ 当前没有需要处理的异常</div></div></div>
+</div>
+
+</main></div>
+
+<script>
+/* ═══════════════════ State ═══════════ */
+const SERVER_INSTANCE_ID =
+  document.querySelector('meta[name="ccstudy-server-instance"]')?.content || '';
+const PREVIOUS_SERVER_INSTANCE_ID =
+  sessionStorage.getItem('ccstudy2_server_instance') || '';
+if (SERVER_INSTANCE_ID && PREVIOUS_SERVER_INSTANCE_ID !== SERVER_INSTANCE_ID) {
+  // A newly started Uvicorn process is a fresh browser session even when it
+  // uses the same host/port.  Historical run files stay on disk.
+  sessionStorage.removeItem('ccstudy2_run_id');
+}
+if (SERVER_INSTANCE_ID) {
+  sessionStorage.setItem('ccstudy2_server_instance', SERVER_INSTANCE_ID);
+}
+
+let S = {
+  runId: sessionStorage.getItem('ccstudy2_run_id') || null,
+  reviewMode: 'exception_only',
+  pollTimer: null,
+  lastEventSeq: 0,
+  currentSection: 'create',
+  lastGoodStatus: null,
+  stepNames: {1:'竞品发现',2:'基础数据',3:'基础分析',4:'多标签分类',5:'核心竞品选择',6:'深度分析',7:'总结导出'},
+  totalSteps: 7,
+  selectionCount: 0,
+  // ── Keyword suggestion state ──
+  kwSuggestion: null,          // Current keyword suggestion result
+  kwFingerprint: '',           // Current description fingerprint
+  kwConfirmedDescription: '',  // Description snapshot when keywords were generated
+  kwGenerating: false,         // Is keyword generation in progress
+  searchKeywords: [],          // User-edited search keywords
+  excludeKeywords: [],         // User-edited exclude keywords
+  coreDraft: {},               // Unsaved Step-5 values keyed by App ID
+  coreGlobalObservedAt: null,  // Unsaved global Qimai observation date
+};
+
+/* ═══════════════════ Navigation ═══════════ */
+let ALL_SECTIONS = ['create','discovery','basedata','classify','coresel','deep','results','exceptions'];
+
+function navTo(section) {
+  S.currentSection = section;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.querySelector(`[data-step="${section}"]`)?.classList.add('active');
+  ALL_SECTIONS.forEach(s => {
+    const el = document.getElementById('section-' + s);
+    if (el) el.classList.toggle('hidden', s !== section);
+  });
+  if (section === 'discovery' && S.runId) { loadDiscovery(); startPolling(); }
+  if (section === 'basedata' && S.runId) { loadBaseData(); }
+  if (section === 'classify' && S.runId) { loadClassifications(); }
+  if (section === 'coresel' && S.runId) { loadCoreSelection(); startPolling(); }
+  if (section === 'deep' && S.runId) { refreshDeep(); startPolling(); }
+  if (section === 'results' && S.runId) { loadArtifactsV2(); }
+}
+
+function setCoreSelectionReady(ready) {
+  ['btn-enter-core-selection', 'btn-enter-core-selection-bottom'].forEach(id => {
+    const button = document.getElementById(id);
+    if (button) button.disabled = !ready;
+  });
+  const navBadge = document.getElementById('nav-coresel-ready');
+  if (navBadge) navBadge.classList.toggle('hidden', !ready);
+}
+
+function enterCoreSelection() {
+  if (!S.runId) {
+    alert('请先创建并运行竞品分析任务');
+    return;
+  }
+  navTo('coresel');
+  const main = document.getElementById('main-content');
+  if (main) main.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+function _fmtTime(sec) { if (!sec||sec<0) return '0秒'; if (sec<60) return Math.floor(sec)+'秒'; if (sec<3600) return Math.floor(sec/60)+'分'+Math.floor(sec%60)+'秒'; return Math.floor(sec/3600)+'时'+Math.floor((sec%3600)/60)+'分'; }
+/* ── Unified product mode formatting (new 4P fields + old compat) ── */
+function formatProductMode(item) {
+  // New 4P format (primary for new runs)
+  const p4p = item.product_mode_4p;
+  if (p4p && typeof p4p === 'object' && (p4p.product || p4p.price || p4p.place || p4p.promotion)) {
+    const prod = p4p.product || {};
+    let posSummary = prod.positioning || '';
+    const extras = [];
+    if (prod.market_segment) extras.push(prod.market_segment);
+    if (prod.target_market) extras.push(prod.target_market);
+    if (prod.differentiation) extras.push(prod.differentiation);
+    if (extras.length && posSummary) {
+      posSummary = posSummary + '（' + extras.join('；') + '）';
+    } else if (extras.length) {
+      posSummary = extras.join('；');
+    }
+    return [
+      '定位：' + (posSummary || '未确认'),
+      '定价：' + (p4p.price || '未确认'),
+      '渠道：' + (p4p.place || '未确认'),
+      '促销：' + (p4p.promotion || '未确认'),
+    ].join('\n');
+  }
+
+  // Legacy format (product_archetype + product_mechanisms)
+  const parts = [];
+  if (item.product_archetype) {
+    parts.push(item.product_archetype);
+  }
+  if (Array.isArray(item.product_mechanisms)) {
+    parts.push(...item.product_mechanisms);
+  }
+  // 兼容旧Run
+  if (parts.length === 0 && Array.isArray(item.product_modes)) {
+    parts.push(...item.product_modes);
+  }
+  return parts.filter(Boolean).join('、') || '未确认';
+}
+
+/* ── Customer type display (new single field + old compat) ── */
+function formatCustomerType(item) {
+  if (item.customer_type) {
+    return item.customer_type;
+  }
+  // Fallback to first legacy audience tag
+  if (Array.isArray(item.target_audiences) && item.target_audiences.length > 0) {
+    return item.target_audiences[0];
+  }
+  return '未确认';
+}
+
+/* ── Monetization display with source ── */
+function formatMonetization(item) {
+  const models = item.monetization_models || [];
+  let display = models.length ? models.join('、') : '未确认';
+  const sources = item.monetization_sources || [];
+  if (sources.length > 0 && sources[0].url) {
+    display += '\n来源: ' + sources[0].url;
+  }
+  return display;
+}
+
+
+/* ═══════════════════ Keyword Generation ═══════════ */
+async function generateKeywords(forceRefresh = false) {
+  const desc = document.getElementById('desc').value.trim();
+  if (!desc) { alert('请先填写产品需求描述'); return; }
+  if (S.kwGenerating) return;
+
+  S.kwGenerating = true;
+  const btn = document.getElementById('btn-generate-kw');
+  const origText = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏳ 正在分析需求并生成关键词...';
+  document.getElementById('generate-msg').textContent = '';
+  document.getElementById('generate-error').classList.add('hidden');
+
+  try {
+    const r = await fetch('/api/v1/keyword-suggestions', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        description: desc,
+        app_store_region: document.getElementById('country').value,
+        force_refresh: Boolean(forceRefresh),
+      }),
+    });
+    const d = await r.json();
+
+    if (!d.success) {
+      showGenerateError(d.short_explanation || '关键词生成失败');
+      return;
+    }
+
+    // Save suggestion state
+    S.kwSuggestion = d;
+    S.kwFingerprint = d.description_fingerprint || '';
+    S.kwConfirmedDescription = desc;
+    S.searchKeywords = [...(d.search_keywords || [])];
+    S.excludeKeywords = [...(d.exclude_keywords || [])];
+
+    // Show strategy card
+    renderStrategyCard();
+    document.getElementById('card-strategy').classList.remove('hidden');
+    document.getElementById('stale-notice').classList.add('hidden');
+
+    const srcLabel = {llm:'🤖 LLM生成', cache:'💾 缓存命中', deterministic:'📋 规则提取'}[d.suggestion_source] || d.suggestion_source;
+    document.getElementById('generate-msg').innerHTML =
+      `✓ 已生成 ${d.search_keywords.length} 个搜索关键词 + ${d.exclude_keywords.length} 个排除关键词 (来源: ${srcLabel})`;
+
+    // Save draft to localStorage
+    saveDraft();
+
+  } catch(e) {
+    showGenerateError('网络错误: ' + e.message);
+  }
+  S.kwGenerating = false;
+  btn.disabled = false; btn.textContent = origText;
+}
+
+function showGenerateError(msg) {
+  const el = document.getElementById('generate-error');
+  el.classList.remove('hidden');
+  el.innerHTML = `<div class="exc-card" style="border-left-color:var(--danger);background:var(--danger-bg)">
+    <strong>关键词生成失败</strong><br>
+    <span style="font-size:.82rem">${esc(msg)}</span>
+    <div class="btn-group" style="margin-top:8px">
+      <button class="btn btn-warning btn-sm" onclick="generateKeywords(true)">🔄 重新生成</button>
+      <button class="btn btn-outline btn-sm" onclick="switchToManualKeywords()">✏️ 切换为手动填写</button>
+    </div>
+  </div>`;
+  S.kwGenerating = false;
+  const btn = document.getElementById('btn-generate-kw');
+  btn.disabled = false; btn.textContent = '🤖 AI分析并生成搜索关键词';
+}
+
+function switchToManualKeywords() {
+  // Show strategy card with empty keywords for manual entry
+  S.kwSuggestion = {suggestion_source:'manual', search_keywords:[], exclude_keywords:[],
+    interpreted_product_type:'', core_needs:[], target_users:[], usage_scenarios:[], short_explanation:'手动填写模式'};
+  S.kwFingerprint = '';
+  S.kwConfirmedDescription = document.getElementById('desc').value.trim();
+  S.searchKeywords = [];
+  S.excludeKeywords = [];
+  document.getElementById('generate-error').classList.add('hidden');
+  document.getElementById('generate-msg').textContent = '已切换为手动填写模式，请在下方添加关键词';
+  renderStrategyCard();
+  document.getElementById('card-strategy').classList.remove('hidden');
+  saveDraft();
+}
+
+/* ═══════════════════ Strategy Card Rendering ═══════════ */
+function renderStrategyCard() {
+  const s = S.kwSuggestion;
+  if (!s) return;
+
+  // Suggestion info
+  const infoDiv = document.getElementById('suggestion-info');
+  let infoHTML = '';
+  if (s.interpreted_product_type) {
+    infoHTML += `<span class="si-chip">📦 ${esc(s.interpreted_product_type)}</span>`;
+  }
+  if (s.core_needs && s.core_needs.length) {
+    infoHTML += `<span class="si-chip">💡 ${esc(s.core_needs.slice(0,3).join('、'))}</span>`;
+  }
+  if (s.target_users && s.target_users.length) {
+    infoHTML += `<span class="si-chip">👥 ${esc(s.target_users.slice(0,2).join('、'))}</span>`;
+  }
+  if (s.short_explanation) {
+    infoHTML += `<span style="font-size:.75rem;color:var(--muted);margin-top:4px;width:100%">${esc(s.short_explanation)}</span>`;
+  }
+  infoDiv.innerHTML = infoHTML || '<span style="color:var(--muted);font-size:.78rem">手动填写关键词</span>';
+
+  // Render keyword tags
+  renderKeywordTags('kw-tags-container', S.searchKeywords, 'search');
+  renderKeywordTags('ex-kw-tags-container', S.excludeKeywords, 'exclude');
+  updateKeywordCounts();
+  updateConfirmButton();
+}
+
+function renderKeywordTags(containerId, keywords, type) {
+  const container = document.getElementById(containerId);
+  let html = keywords.map((kw, i) => {
+    let tagClass = type === 'exclude' ? 'kw-tag kw-tag-exclude' : 'kw-tag';
+    return `<span class="${tagClass}" draggable="true"
+      ondragstart="kwDragStart(event,${i},'${type}')"
+      ondragover="kwDragOver(event)"
+      ondrop="kwDrop(event,${i},'${type}')"
+      ondblclick="kwEdit(${i},'${type}')"
+      title="双击编辑 | 拖动排序">
+      ${esc(kw)}
+      <span class="kw-del" onclick="event.stopPropagation();kwDelete(${i},'${type}')" title="删除">×</span>
+    </span>`;
+  }).join('');
+
+  // Add input for new keywords
+  const placeholder = type === 'exclude' ? '添加排除词，回车确认' : '添加关键词，回车确认';
+  html += `<input class="kw-tag-input" id="kw-input-${type}" placeholder="${placeholder}"
+    onkeydown="kwInputKeydown(event,'${type}')"
+    onpaste="kwPaste(event,'${type}')">`;
+
+  container.innerHTML = html;
+}
+
+function updateKeywordCounts() {
+  document.getElementById('kw-count-label').textContent = S.searchKeywords.length + '个';
+  document.getElementById('ex-kw-count-label').textContent = S.excludeKeywords.length + '个';
+}
+
+function updateConfirmButton() {
+  const btn = document.getElementById('btn-confirm-create');
+  const errEl = document.getElementById('kw-error');
+  const count = S.searchKeywords.length;
+
+  if (count < 3) {
+    btn.disabled = true;
+    errEl.classList.remove('hidden');
+    errEl.textContent = `⚠ 搜索关键词至少需要3个，当前只有${count}个`;
+  } else if (count > 25) {
+    btn.disabled = true;
+    errEl.classList.remove('hidden');
+    errEl.textContent = `⚠ 搜索关键词最多25个，当前有${count}个`;
+  } else {
+    btn.disabled = false;
+    errEl.classList.add('hidden');
+  }
+}
+
+/* ═══════════════════ Keyword Tag Operations ═══════════ */
+function getKwArray(type) {
+  return type === 'exclude' ? S.excludeKeywords : S.searchKeywords;
+}
+
+function kwDelete(index, type) {
+  const arr = getKwArray(type);
+  arr.splice(index, 1);
+  renderKeywordTags(type === 'exclude' ? 'ex-kw-tags-container' : 'kw-tags-container', arr, type);
+  updateKeywordCounts();
+  updateConfirmButton();
+  saveDraft();
+}
+
+function kwEdit(index, type) {
+  const arr = getKwArray(type);
+  const newVal = prompt('编辑关键词:', arr[index]);
+  if (newVal !== null) {
+    const cleaned = newVal.trim();
+    if (cleaned && cleaned.length <= 30) {
+      arr[index] = cleaned;
+      // Deduplicate after edit
+      dedupeArray(arr);
+      renderKeywordTags(type === 'exclude' ? 'ex-kw-tags-container' : 'kw-tags-container', arr, type);
+      updateKeywordCounts();
+      updateConfirmButton();
+      saveDraft();
+    }
+  }
+}
+
+function kwInputKeydown(event, type) {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    const input = document.getElementById('kw-input-' + type);
+    const val = input.value.trim();
+    if (val) {
+      addKeywords(type, [val]);
+      input.value = '';
+    }
+  }
+  // Stale detection on description change
+  checkDescriptionStale();
+}
+
+function kwPaste(event, type) {
+  event.preventDefault();
+  const text = (event.clipboardData || window.clipboardData).getData('text');
+  if (text) {
+    // Split by newlines or commas
+    const parts = text.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+    if (parts.length) {
+      addKeywords(type, parts);
+    }
+  }
+}
+
+function addKeywords(type, newKws) {
+  const arr = getKwArray(type);
+  const maxLen = type === 'exclude' ? 25 : 25;
+  for (const kw of newKws) {
+    const cleaned = kw.trim();
+    if (cleaned && cleaned.length >= 1 && cleaned.length <= 30 && arr.length < maxLen) {
+      arr.push(cleaned);
+    }
+  }
+  dedupeArray(arr);
+  renderKeywordTags(type === 'exclude' ? 'ex-kw-tags-container' : 'kw-tags-container', arr, type);
+  updateKeywordCounts();
+  updateConfirmButton();
+  saveDraft();
+}
+
+function dedupeArray(arr) {
+  const seen = new Set();
+  let writeIdx = 0;
+  for (let i = 0; i < arr.length; i++) {
+    if (!seen.has(arr[i])) {
+      seen.add(arr[i]);
+      arr[writeIdx++] = arr[i];
+    }
+  }
+  arr.length = writeIdx;
+}
+
+/* ═══════════════════ Drag & Drop (simple) ═══════════ */
+let kwDragSrc = null;
+function kwDragStart(e, index, type) {
+  kwDragSrc = {index, type};
+  e.dataTransfer.effectAllowed = 'move';
+}
+function kwDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+function kwDrop(e, targetIndex, type) {
+  e.preventDefault();
+  if (!kwDragSrc || kwDragSrc.type !== type) return;
+  const arr = getKwArray(type);
+  const srcIdx = kwDragSrc.index;
+  if (srcIdx === targetIndex || srcIdx >= arr.length) return;
+  const [item] = arr.splice(srcIdx, 1);
+  arr.splice(targetIndex, 0, item);
+  renderKeywordTags(type === 'exclude' ? 'ex-kw-tags-container' : 'kw-tags-container', arr, type);
+  updateKeywordCounts();
+  saveDraft();
+  kwDragSrc = null;
+}
+
+/* ═══════════════════ Stale Detection ═══════════ */
+function checkDescriptionStale() {
+  const currentDesc = document.getElementById('desc').value.trim();
+  if (S.kwConfirmedDescription && currentDesc !== S.kwConfirmedDescription) {
+    document.getElementById('stale-notice').classList.remove('hidden');
+  }
+}
+
+// Monitor description changes
+document.addEventListener('DOMContentLoaded', () => {
+  const descEl = document.getElementById('desc');
+  if (descEl) {
+    descEl.addEventListener('input', checkDescriptionStale);
+  }
+});
+
+/* ═══════════════════ Create Run (confirmed mode) ═══════════ */
+async function confirmAndCreateRun() {
+  const desc = document.getElementById('desc').value.trim();
+  if (!desc) { alert('请输入产品需求描述'); return; }
+
+  // Validate keywords
+  if (S.searchKeywords.length < 3) {
+    document.getElementById('kw-error').classList.remove('hidden');
+    document.getElementById('kw-error').textContent =
+      `⚠ 搜索关键词至少需要3个，当前只有${S.searchKeywords.length}个`;
+    return;
+  }
+  if (S.searchKeywords.length > 25) {
+    document.getElementById('kw-error').classList.remove('hidden');
+    document.getElementById('kw-error').textContent =
+      `⚠ 搜索关键词最多25个，当前有${S.searchKeywords.length}个`;
+    return;
+  }
+
+  const btn = document.getElementById('btn-confirm-create');
+  const origText = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏳ 创建中...';
+  document.getElementById('confirm-msg').textContent = '';
+  document.getElementById('btn-regenerate').disabled = true;
+
+  const fd = new FormData();
+  fd.append('description', desc);
+  fd.append('keywords', JSON.stringify(S.searchKeywords));
+  fd.append('country', document.getElementById('country').value);
+  fd.append('limit_per_keyword', document.getElementById('limit-per-kw').value);
+  fd.append('max_candidates', document.getElementById('max-candidates').value);
+  fd.append('exclude_keywords', JSON.stringify(S.excludeKeywords));
+  fd.append('review_mode', document.getElementById('review-mode').value);
+  fd.append('keyword_strategy_confirmed', 'true');
+  fd.append('description_fingerprint', S.kwFingerprint || '');
+
+  try {
+    const r = await fetch('/api/v2/agent-runs/prepare', {method:'POST', body:fd});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message || d.detail || '创建失败');
+
+    S.runId = d.run_id; S.reviewMode = d.review_mode; S.totalSteps = d.total_steps || 7;
+    S.coreDraft = {};
+    S.coreGlobalObservedAt = null;
+    setCoreSelectionReady(false);
+    if (d.step_names) S.stepNames = d.step_names;
+    sessionStorage.setItem('ccstudy2_run_id', d.run_id);
+    document.getElementById('run-badge').textContent = d.run_id;
+    document.getElementById('run-badge').className = 'badge badge-idle';
+    document.getElementById('confirm-msg').textContent = '✓ 任务已创建: ' + d.run_id + '，正在启动...';
+
+    // Clear draft since we created the task
+    clearDraft();
+
+    // Auto-start
+    const r2 = await fetch(`/api/v2/agent-runs/${d.run_id}/start`, {method:'POST'});
+    const d2 = await r2.json();
+    if (r2.ok) {
+      document.getElementById('confirm-msg').textContent = '✓ 已启动! Run: ' + d.run_id + ' → 跳转到竞品发现';
+      setTimeout(() => navTo('discovery'), 500);
+    }
+  } catch(e) {
+    document.getElementById('confirm-msg').textContent = '✗ ' + e.message;
+    btn.disabled = false; btn.textContent = origText;
+    document.getElementById('btn-regenerate').disabled = false;
+  }
+}
+
+/* ═══════════════════ Draft Persistence (localStorage) ═══════════ */
+function saveDraft() {
+  try {
+    const draft = {
+      description: document.getElementById('desc').value,
+      country: document.getElementById('country').value,
+      limitPerKw: document.getElementById('limit-per-kw').value,
+      maxCandidates: document.getElementById('max-candidates').value,
+      reviewMode: document.getElementById('review-mode').value,
+      kwSuggestion: S.kwSuggestion,
+      kwFingerprint: S.kwFingerprint,
+      kwConfirmedDescription: S.kwConfirmedDescription,
+      searchKeywords: S.searchKeywords,
+      excludeKeywords: S.excludeKeywords,
+      savedAt: new Date().toISOString(),
+    };
+    localStorage.setItem('ccstudy2_draft', JSON.stringify(draft));
+  } catch(e) { /* quota exceeded, ignore */ }
+}
+
+function clearDraft() {
+  localStorage.removeItem('ccstudy2_draft');
+}
+
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem('ccstudy2_draft');
+    if (!raw) return false;
+    const draft = JSON.parse(raw);
+    if (!draft || !draft.description) return false;
+
+    document.getElementById('desc').value = draft.description || '';
+    if (draft.country) document.getElementById('country').value = draft.country;
+    if (draft.limitPerKw) document.getElementById('limit-per-kw').value = draft.limitPerKw;
+    if (draft.maxCandidates) document.getElementById('max-candidates').value = draft.maxCandidates;
+    if (draft.reviewMode) document.getElementById('review-mode').value = draft.reviewMode;
+
+    if (draft.kwSuggestion && draft.searchKeywords && draft.searchKeywords.length > 0) {
+      S.kwSuggestion = draft.kwSuggestion;
+      S.kwFingerprint = draft.kwFingerprint || '';
+      S.kwConfirmedDescription = draft.kwConfirmedDescription || '';
+      S.searchKeywords = draft.searchKeywords || [];
+      S.excludeKeywords = draft.excludeKeywords || [];
+      renderStrategyCard();
+      document.getElementById('card-strategy').classList.remove('hidden');
+
+      // Check staleness
+      if (S.kwConfirmedDescription && draft.description !== S.kwConfirmedDescription) {
+        document.getElementById('stale-notice').classList.remove('hidden');
+      }
+    }
+    return true;
+  } catch(e) { return false; }
+}
+
+/* ═══════════════════ Polling ═══════════ */
+function startPolling() {
+  if (S.pollTimer) clearInterval(S.pollTimer);
+  drawInitialStageDots();
+  refreshStatusV2();
+  S.pollTimer = setInterval(refreshStatusV2, 2500);
+}
+
+function drawInitialStageDots() {
+  const dots = document.getElementById('stage-dots');
+  if (dots.children.length > 0) return;
+  dots.innerHTML = '';
+  for (let i=1; i<=S.totalSteps; i++) {
+    const div = document.createElement('div');
+    div.className = 'stage-dot pending';
+    div.title = S.stepNames[i] || ('步骤'+i);
+    div.textContent = i;
+    dots.appendChild(div);
+  }
+}
+
+async function refreshStatusV2() {
+  if (!S.runId) return;
+  try {
+    const [statusR, eventsR] = await Promise.allSettled([
+      fetch(`/api/v2/agent-runs/${S.runId}`),
+      fetch(`/api/v2/agent-runs/${S.runId}/events?after_seq=${S.lastEventSeq}`)
+    ]);
+
+    if (statusR.status === 'fulfilled' && statusR.value.ok) {
+      const d = await statusR.value.json();
+      S.lastGoodStatus = d;
+      updateStatusV2(d);
+    }
+
+    if (eventsR.status === 'fulfilled' && eventsR.value.ok) {
+      const ed = await eventsR.value.json();
+      updateEvents(ed);
+      if (ed.max_seq > S.lastEventSeq) S.lastEventSeq = ed.max_seq;
+    }
+  } catch(e) { console.error('Poll:',e); }
+
+  // Also refresh section-specific data
+  if (S.currentSection === 'discovery') loadDiscovery();
+  if (S.currentSection === 'coresel') loadCoreSelection();
+}
+
+function updateStatusV2(d) {
+  const badge = document.getElementById('run-badge');
+  badge.textContent = d.run_id || S.runId;
+  const clsMap = {running:'badge-running',completed:'badge-completed',failed:'badge-failed',
+    awaiting_core_selection:'badge-waiting',discovering:'badge-running',collecting:'badge-running',
+    analyzing:'badge-running',classifying:'badge-running',deep_analyzing:'badge-running',summarizing:'badge-running'};
+  badge.className = 'badge ' + (clsMap[d.workflow_status] || 'badge-idle');
+
+  document.getElementById('elapsed').textContent = d.elapsed_label || _fmtTime(d.elapsed_seconds || 0);
+
+  // Stage dots
+  const dots = document.getElementById('stage-dots');
+  dots.innerHTML = '';
+  const failedStep = d.failed_step || 0;
+  for (let i=1; i<=S.totalSteps; i++) {
+    const div = document.createElement('div');
+    div.className = 'stage-dot';
+    div.title = d.step_names?.[i] || S.stepNames[i] || ('步骤'+i);
+    div.textContent = i;
+    const completed = d.completed_steps || [];
+    if (d.workflow_status === 'failed' && failedStep === i) div.classList.add('failed');
+    else if (completed.includes(i)) div.classList.add('done');
+    else if (d.current_step === i && ['running','discovering','collecting','analyzing','classifying','deep_analyzing','summarizing'].includes(d.workflow_status)) div.classList.add('running');
+    else if (d.is_awaiting_core_selection && i === 5) div.classList.add('waiting');
+    dots.appendChild(div);
+  }
+
+  const compLen = (d.completed_steps||[]).length;
+  document.getElementById('exec-stage-label').textContent =
+    d.is_awaiting_core_selection ? `${compLen}/7（等待选择核心竞品）` : `${compLen}/7`;
+  document.getElementById('exec-progress-bar').style.width = (d.progress_percent || 0) + '%';
+  document.getElementById('exec-progress-text').textContent = d.latest_message || d.last_error || '';
+
+  // Stale warning
+  document.getElementById('stale-warning').classList.toggle('hidden',
+    !(d.heartbeat_stale && d.workflow_status === 'running' && !d.is_awaiting_core_selection));
+
+  // Failed retry banner
+  const retryBanner = document.getElementById('failed-retry-banner');
+  if (d.workflow_status === 'failed' && failedStep) {
+    retryBanner.classList.remove('hidden');
+    retryBanner.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div><strong style="color:var(--danger)">⚠ 步骤${failedStep}执行失败</strong>
+      <div style="font-size:.82rem;color:var(--text2);margin-top:4px">${esc(d.last_error||'')}</div></div>
+      <div><button class="btn btn-primary btn-sm" onclick="retryStepV2(${failedStep})">🔄 重试步骤${failedStep}</button></div></div>`;
+  } else { retryBanner.classList.add('hidden'); }
+
+  // Exceptions badge
+  const excCount = d.exceptions?.open || 0;
+  document.getElementById('nav-exc').textContent = excCount;
+  document.getElementById('nav-exc').classList.toggle('hidden', excCount === 0);
+
+  // Stop polling on complete
+  if (d.workflow_status === 'completed') {
+    if (S.pollTimer) { clearInterval(S.pollTimer); S.pollTimer = null; }
+    loadArtifactsV2();
+  }
+
+  // Core selection status
+  const coreSelectionReady = Boolean(
+    d.is_awaiting_core_selection ||
+    (d.completed_steps || []).includes(5) ||
+    ['deep_analyzing', 'summarizing', 'completed'].includes(d.workflow_status)
+  );
+  setCoreSelectionReady(coreSelectionReady);
+  if (S.currentSection === 'coresel') {
+    document.getElementById('coresel-status').textContent =
+      d.is_awaiting_core_selection ? '等待人工选择' :
+      d.workflow_status === 'running' ? '运行中' : d.workflow_status;
+    document.getElementById('coresel-status').className = 'badge ' +
+      (d.is_awaiting_core_selection ? 'badge-waiting' : clsMap[d.workflow_status] || 'badge-idle');
+  }
+}
+
+function updateEvents(d) {
+  if (!d.events || !d.events.length) return;
+  const log = document.getElementById('event-log');
+  if (log.querySelector('.empty-state')) log.innerHTML = '';
+  const wasAtBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+  const renderedSeqs = new Set();
+  log.querySelectorAll('.event-row').forEach(el => { const s = el.dataset.seq; if (s) renderedSeqs.add(parseInt(s)); });
+  d.events.forEach(e => {
+    if (e.seq && renderedSeqs.has(e.seq)) return;
+    renderedSeqs.add(e.seq);
+    const row = document.createElement('div'); row.className = 'event-row'; row.dataset.seq = e.seq;
+    const t = (e.timestamp||'').split('T')[1]?.substring(0,8) || '';
+    row.innerHTML = `<span class="event-time">${esc(t)}</span><span class="event-type">${esc(e.event)}</span><span class="event-msg">${esc(e.message)}</span>`;
+    log.appendChild(row);
+  });
+  while (log.children.length > 300) log.firstElementChild.remove();
+  if (wasAtBottom) log.scrollTop = log.scrollHeight;
+  document.getElementById('event-count').textContent = log.children.length + ' 条';
+}
+
+/* ═══════════════════ Discovery ═══════════ */
+async function loadDiscovery() {
+  if (!S.runId) return;
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}/candidates`);
+    const d = await r.json();
+    if (!r.ok || !d.candidates) return;
+    document.getElementById('disc-count').textContent = d.stats?.final_candidate_count || d.candidates.length;
+    document.getElementById('disc-progress').innerHTML = d.stats ? `
+      <div class="stats"><div class="stat"><div class="v">${d.stats.total_raw_results||0}</div><div class="l">原始结果</div></div>
+      <div class="stat"><div class="v">${d.stats.deduped_count||0}</div><div class="l">去重后</div></div>
+      <div class="stat"><div class="v">${d.stats.filtered_count||0}</div><div class="l">过滤</div></div>
+      <div class="stat"><div class="v">${d.stats.final_candidate_count||0}</div><div class="l">候选池</div></div></div>` : '';
+    const tbody = document.querySelector('#disc-table tbody');
+    tbody.innerHTML = (d.candidates||[]).slice(0,50).map(c => `<tr>
+      <td><strong>${esc(c.app_name)}</strong></td><td>${esc(c.developer)}</td><td>${esc(c.primary_genre)}</td>
+      <td>${esc((c.matched_keywords||[]).join(', '))}</td><td>${c.preliminary_relevance_score||''}</td>
+      <td><a href="${esc(c.app_store_url)}" target="_blank">链接</a></td></tr>`).join('')
+      || '<tr><td colspan="6" class="empty-state">暂无数据</td></tr>';
+  } catch(e) {}
+}
+
+/* ═══════════════════ Base Data ═══════════ */
+async function loadBaseData() {
+  if (!S.runId) return;
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}/base-data`);
+    const d = await r.json();
+    if (!r.ok || !d.competitors) return;
+    document.getElementById('bd-count').textContent = d.stats?.total || d.competitors.length;
+    const tbody = document.querySelector('#bd-table tbody');
+    tbody.innerHTML = (d.competitors||[]).slice(0,50).map(c => `<tr>
+      <td><strong>${esc(c.app_name)}</strong></td><td>${esc(c.developer)}</td><td>${esc(c.version)}</td>
+      <td>${c.rating||''}</td><td>${c.rating_count||''}</td><td>${esc(c.primary_genre)}</td>
+      <td>${esc((c.current_version_release_date||'').substring(0,10))}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="empty-state">暂无数据</td></tr>';
+  } catch(e) {}
+}
+
+/* ═══════════════════ Classifications ═══════════ */
+async function loadClassifications() {
+  if (!S.runId) return;
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}/classifications`);
+    const d = await r.json();
+    if (!r.ok || !d.classifications) return;
+    const classifications = d.classifications || [];
+    document.getElementById('cls-count').textContent = d.stats?.total_classified || classifications.length;
+    if (classifications.length > 0) setCoreSelectionReady(true);
+    const tbody = document.querySelector('#cls-table tbody');
+    tbody.innerHTML = classifications.map(c => `<tr>
+      <td><strong>${esc(c.app_name)}</strong></td>
+      <td style="white-space:pre-line">${formatProductMode(c)}</td>
+      <td style="white-space:pre-line">${formatMonetization(c)}</td>
+      <td>${formatCustomerType(c)}</td>
+      <td>${c.confidence||''}</td></tr>`).join('')
+      || '<tr><td colspan="5" class="empty-state">暂无分类数据</td></tr>';
+  } catch(e) {}
+}
+
+/* ═══════════════════ Core Selection ═══════════ */
+async function loadCoreSelection() {
+  if (!S.runId) return;
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}/core-selection`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message || '无法读取核心竞品选择数据');
+    const products = d.products_for_selection || [];
+    const qimaiData = d.qimai_data || {};
+    const selections = d.selections || [];
+    const selectedIds = new Set(selections.map(s => String(s.app_id)));
+
+    // Populate global observed_at
+    const globalObservedAt = d.global_observed_at || '';
+    if (S.coreGlobalObservedAt === null) {
+      S.coreGlobalObservedAt = globalObservedAt ? globalObservedAt.substring(0, 10) : '';
+    }
+    const observedInput = document.getElementById('global-observed-at');
+    if (document.activeElement !== observedInput) {
+      observedInput.value = S.coreGlobalObservedAt || '';
+    }
+
+    // If already selected, navigate to deep
+    if (d.is_selected && S.currentSection === 'coresel') {
+      document.getElementById('coresel-status').textContent = '已选择' + S.selectionCount + '个核心竞品';
+      document.getElementById('coresel-status').className = 'badge badge-completed';
+      document.getElementById('btn-confirm-core').disabled = false;
+    }
+
+    document.getElementById('coresel-count').textContent = S.selectionCount + '（至少3个）';
+
+    const tbody = document.getElementById('coresel-tbody');
+    if (!products.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-state">尚未生成可选竞品。请确认第4步分类已经完成，或返回分类页后重试。</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = products.map(p => {
+      const pid = String(p.app_id||'');
+      const qd = qimaiData[pid] || {};
+      const currentDraft = S.coreDraft[pid] || {};
+      const hasOwn = (key) => Object.prototype.hasOwnProperty.call(currentDraft, key);
+      const draft = {
+        selected: hasOwn('selected') ? Boolean(currentDraft.selected) : selectedIds.has(pid),
+        downloads: hasOwn('downloads')
+          ? currentDraft.downloads
+          : (qd.estimated_weekly_downloads ?? ''),
+        note: hasOwn('note') ? currentDraft.note : (qd.note || ''),
+      };
+      S.coreDraft[pid] = draft;
+      return `<tr>
+        <td><input type="checkbox" class="core-checkbox" data-app-id="${esc(pid)}" data-app-name="${esc(p.app_name)}"
+          ${draft.selected ? 'checked' : ''} onchange="onCoreDraftChange(this, 'selected')"></td>
+        <td><strong>${esc(p.app_name)}</strong><br><small style="color:var(--muted)">${esc(pid)}</small></td>
+        <td>⭐${p.rating||''} (${p.rating_count||0})</td>
+        <td style="white-space:pre-line;font-size:.75rem">${formatProductMode(p)}</td>
+        <td style="white-space:pre-line;font-size:.75rem">${formatMonetization(p)}</td>
+        <td>${formatCustomerType(p)}</td>
+        <td><input type="number" class="qimai-dl" data-app-id="${esc(pid)}" value="${esc(String(draft.downloads ?? ''))}"
+          oninput="onCoreDraftChange(this, 'downloads')" placeholder="近一周下载量" style="width:120px;font-size:.78rem"></td>
+        <td><input type="text" class="qimai-note" data-app-id="${esc(pid)}" value="${esc(draft.note || '')}"
+          oninput="onCoreDraftChange(this, 'note')" placeholder="备注" style="width:120px;font-size:.78rem"></td>
+      </tr>`;
+    }).join('');
+
+    updateCoreSelectCount();
+  } catch(e) { console.error('coresel:',e); }
+}
+
+function onCoreDraftChange(input, field) {
+  const appId = String(input.dataset.appId || '');
+  if (!appId) return;
+  const draft = S.coreDraft[appId] || {selected:false, downloads:'', note:''};
+  if (field === 'selected') draft.selected = Boolean(input.checked);
+  else if (field === 'downloads') draft.downloads = input.value;
+  else if (field === 'note') draft.note = input.value;
+  S.coreDraft[appId] = draft;
+  if (field === 'selected') updateCoreSelectCount();
+}
+
+function onCoreCheckChange() {
+  const checked = document.querySelectorAll('.core-checkbox:checked');
+  S.selectionCount = checked.length;
+  document.getElementById('coresel-count').textContent = S.selectionCount + '（至少3个）';
+  document.getElementById('btn-confirm-core').disabled = (S.selectionCount < 3);
+}
+
+function onGlobalObservedAtChange() {
+  S.coreGlobalObservedAt = document.getElementById('global-observed-at').value;
+}
+
+function updateCoreSelectCount() {
+  const checked = document.querySelectorAll('.core-checkbox:checked');
+  S.selectionCount = checked.length;
+  document.getElementById('coresel-count').textContent = S.selectionCount + '（至少3个）';
+  document.getElementById('btn-confirm-core').disabled = (S.selectionCount < 3);
+}
+
+async function saveQimaiData() {
+  const entries = [];
+  const globalObservedAt = document.getElementById('global-observed-at').value;
+  document.querySelectorAll('#coresel-tbody tr').forEach(row => {
+    const cb = row.querySelector('.core-checkbox');
+    const dl = row.querySelector('.qimai-dl');
+    const nt = row.querySelector('.qimai-note');
+    if (cb) {
+      entries.push({
+        app_id: cb.dataset.appId,
+        app_name: cb.dataset.appName,
+        estimated_weekly_downloads: dl ? parseInt(dl.value) || null : null,
+        note: nt ? nt.value : '',
+      });
+    }
+  });
+
+  const fd = new FormData();
+  fd.append('entries', JSON.stringify(entries));
+  if (globalObservedAt) {
+    fd.append('global_observed_at', globalObservedAt);
+  }
+
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}/qimai-data`, {method:'POST', body:fd});
+    const d = await r.json();
+    document.getElementById('coresel-msg').textContent = '✓ 七麦数据已保存 (' + (d.saved_count||entries.length) + '条)';
+  } catch(e) {
+    document.getElementById('coresel-msg').textContent = '✗ 保存失败: ' + e.message;
+  }
+}
+
+async function uploadQimaiFileV2(input) {
+  const file = input.files[0];
+  if (!file || !S.runId) return;
+  const fd = new FormData(); fd.append('file', file);
+  document.getElementById('qimai-upload-msg').textContent = '匹配中...';
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}/qimai-upload`, {method:'POST',body:fd});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message||'Upload failed');
+    document.getElementById('qimai-upload-msg').textContent =
+      `✓ 匹配 ${d.matched}/${d.total_rows} 行` + (d.unmatched > 0 ? `，${d.unmatched} 行未匹配` : '');
+    // Reload imported Qimai values while preserving unsaved checkbox choices.
+    Object.values(S.coreDraft).forEach(draft => {
+      delete draft.downloads;
+      delete draft.note;
+    });
+    loadCoreSelection();
+  } catch(e) {
+    document.getElementById('qimai-upload-msg').textContent = '✗ ' + e.message;
+  }
+}
+
+async function confirmCoreSelection() {
+  if (S.selectionCount < 3) { alert('必须选择至少3个核心竞品，当前已选' + S.selectionCount + '个'); return; }
+  const ids = [];
+  const reasons = {};
+  document.querySelectorAll('.core-checkbox:checked').forEach(cb => {
+    ids.push(cb.dataset.appId);
+    reasons[cb.dataset.appId] = '';
+  });
+
+  const fd = new FormData();
+  fd.append('selected_ids', JSON.stringify(ids));
+  fd.append('selection_reasons', JSON.stringify(reasons));
+  fd.append('selected_by', 'web_ui');
+  const globalObservedAt = document.getElementById('global-observed-at').value;
+  if (globalObservedAt) {
+    fd.append('global_observed_at', globalObservedAt);
+  }
+
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}/select-core`, {method:'POST',body:fd});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message||'Failed');
+    document.getElementById('coresel-msg').textContent = '✓ 核心竞品已确认，正在启动深度分析...';
+    document.getElementById('btn-confirm-core').disabled = true;
+
+    // Trigger step 6
+    const r2 = await fetch(`/api/v2/agent-runs/${S.runId}/confirm-core`, {method:'POST'});
+    const d2 = await r2.json();
+    if (!r2.ok) throw new Error(d2.error?.message || '启动深度分析失败');
+    navTo('deep');
+  } catch(e) {
+    document.getElementById('coresel-msg').textContent = '✗ ' + e.message;
+  }
+}
+
+/* ═══════════════════ Deep Analysis ═══════════ */
+async function refreshDeep() {
+  if (!S.runId) return;
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}`);
+    const d = await r.json();
+    if (!r.ok) return;
+    document.getElementById('deep-stats').innerHTML = `
+      <div class="stat"><div class="v">${(d.completed_steps||[]).length}/7</div><div class="l">已完成步骤</div></div>
+      <div class="stat"><div class="v">${d.llm_call_count||0}</div><div class="l">LLM调用</div></div>
+      <div class="stat"><div class="v">${d.cache_hits||0}</div><div class="l">缓存命中</div></div>
+      <div class="stat"><div class="v">$${(d.estimated_cost_usd||0).toFixed(4)}</div><div class="l">预估费用</div></div>`;
+  } catch(e) {}
+}
+
+/* ═══════════════════ Retry ═══════════ */
+async function retryStepV2(step) {
+  if (!S.runId) return;
+  const fd = new FormData(); fd.append('step', step);
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}/retry-step`, {method:'POST',body:fd});
+    if (r.ok) { startPolling(); }
+  } catch(e) { alert('重试失败: ' + e.message); }
+}
+
+/* ═══════════════════ Artifacts ═══════════ */
+async function loadArtifactsV2() {
+  if (!S.runId) return;
+  try {
+    const r = await fetch(`/api/v2/agent-runs/${S.runId}/artifacts`);
+    const d = await r.json();
+    if (!r.ok) {
+      document.getElementById('result-artifacts').innerHTML =
+        `<div class="empty-state">读取结果文件失败：${esc(d.error?.message || '未知错误')}</div>`;
+    } else if (d.artifacts?.length) {
+      document.getElementById('result-artifacts').innerHTML = `<table>
+        <tr><th>文件</th><th>阶段</th><th>大小</th></tr>
+        ${d.artifacts.map(a => `<tr><td><strong>${esc(a.filename)}</strong></td><td>${a.stage||'—'}</td>
+          <td>${(a.size/1024).toFixed(1)}KB</td>
+          <td><a href="/api/v2/agent-runs/${S.runId}/artifacts/${encodeURIComponent(a.filename)}" download="${esc(a.filename)}" class="btn btn-primary btn-sm">下载</a></td></tr>`).join('')}
+      </table>`;
+    } else {
+      document.getElementById('result-artifacts').innerHTML =
+        '<div class="empty-state">尚未生成可下载文件。请先完成核心竞品选择、深度分析和总结导出。</div>';
+    }
+  } catch(e) {
+    document.getElementById('result-artifacts').innerHTML =
+      `<div class="empty-state">读取结果文件失败：${esc(e.message)}</div>`;
+  }
+}
+
+/* ═══════════════════ Exceptions ═══════════ */
+async function resolveExcV2(eid, decision) {
+  if (!S.runId) return;
+  const fd = new FormData(); fd.append('resolution', `User: ${decision}`); fd.append('decision', decision);
+  await fetch(`/api/v2/agent-runs/${S.runId}/exceptions/${eid}/resolve`, {method:'POST',body:fd});
+}
+
+/* ═══════════════════ Restore ═══════════ */
+window.addEventListener('load', () => {
+  if (S.runId) {
+    // Has an active run — go to discovery
+    navTo('discovery');
+  } else {
+    // Try to restore draft
+    loadDraft();
+  }
+  // Set up description change listener for stale detection
+  const descEl = document.getElementById('desc');
+  if (descEl) {
+    descEl.addEventListener('input', checkDescriptionStale);
+  }
+});
+
+/* -- Page-unload handler — safe cleanup, NEVER delete runs/ data -- */
+function _doCleanup() {
+  // Stop polling if active (no server calls, no storage clearing)
+  if (S.pollTimer) {
+    clearInterval(S.pollTimer);
+    S.pollTimer = null;
+  }
+}
+
+// pagehide fires reliably when tab/window closes or user navigates away
+window.addEventListener('pagehide', _doCleanup);
+
+</script>
+</body>
+</html>
